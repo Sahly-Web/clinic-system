@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سهلي كلينك — سيستم إدارة عيادة</title>
+<meta name="description" content="سيستم إدارة عيادة بالعربي: مواعيد، ملفات مرضى، تاريخ زيارات، روشتة وفواتير — نسخة تجريبية من سهلي ويب.">
+<meta name="theme-color" content="#0D3B66">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="loginRoot"></div>
+
+<div id="appRoot" hidden>
+  <header class="appbar">
+    <a class="brand" href="https://sahly-web.github.io/sahlyweb/#systems">
+      <span class="mark">س</span>
+      <span class="brandtxt"><b>سهلي كلينك</b><i>سيستم إدارة عيادة</i></span>
+    </a>
+    <nav class="switch" aria-label="تبديل بين السيستمات">
+      <a href="https://sahly-web.github.io/sales-system/">سيستم سيلز</a>
+      <a href="./" class="on" aria-current="page">سيستم عيادات</a>
+      <a href="https://sahly-web.github.io/accounting-system/">سيستم محاسبي</a>
+    </nav>
+    <div class="appbar-actions">
+      <span class="who" id="who"></span>
+      <button class="btn ghost sm" id="btnLogout" type="button">خروج</button>
+      <a class="btn ghost sm" href="https://sahly-web.github.io/sahlyweb/">الموقع</a>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="side">
+      <nav id="nav" aria-label="أقسام السيستم"></nav>
+      <div class="side-note">
+        <b>نسخة تجريبية</b>
+        كل حاجة محفوظة في المتصفح. جرّب تضيف مريض، احجز موعد، واعمل كشف كامل من غير ما تخاف على أي بيانات.
+      </div>
+    </aside>
+    <main id="view" tabindex="-1"></main>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
