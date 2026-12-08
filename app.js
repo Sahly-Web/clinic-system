@@ -194,6 +194,7 @@
       '</ul></div><p style="font-size:12px;color:#8fb9ee">نسخة تجريبية — البيانات في المتصفح، من غير سيرفر</p></div>' +
       '<div class="formwrap"><div class="card"><h2>تسجيل الدخول</h2><p class="sub">اختار دور وجرّب على طول، أو اكتب بيانات الدخول.</p>' +
       (msg ? '<div class="err">' + esc(msg) + '</div>' : '') +
+      '<div class="err" style="background:#FFF4E0;color:#8a4b00">ده عرض تجريبي بس: البيانات اللي جوه وهمية، والحسابات اللي تحت للتجربة فقط، وأي حاجة تكتبها بتتحفظ في المتصفح ده لوحده. متسجّلش بيانات مرضى حقيقيين.</div>' +
       '<div class="rolecards">' +
       '<button class="rolecard" type="button" data-quick="admin"><span class="ic"><svg viewBox="0 0 24 24">' + ICONS.staff + '</svg></span><span><b>مدير النظام</b><span>admin / admin123</span></span><span class="go">دخول سريع ←</span></button>' +
       '<button class="rolecard" type="button" data-quick="reception"><span class="ic"><svg viewBox="0 0 24 24">' + ICONS.appointments + '</svg></span><span><b>استقبال</b><span>reception / 1234</span></span><span class="go">دخول سريع ←</span></button>' +
