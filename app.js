@@ -97,7 +97,7 @@
         fee: s.price, paid: true, serviceId: s.id, nextVisit: null
       };
       d.visits.push(vis);
-      d.invoices.push({ id: uid('i'), no: 'INV-' + (d.counters.invoice++), patientId: pt.id, visitId: vis.id, date: vis.date, total: s.price, paid: true });
+      d.invoices.push({ id: uid('i'), no: 'INV-' + (d.counters.invoice++), patientId: pt.id, visitId: vis.id, date: vis.date, total: s.price, paid: true, pay: (v % 5 === 0 ? 'card' : (v % 7 === 0 ? 'wallet' : 'cash')) });
       d.appointments.push({ id: uid('ap'), patientId: pt.id, doctorId: doc.id, serviceId: s.id, date: vd.toISOString(), time: String(16 + (v % 5)) + ':' + String((v * 13) % 60).padStart(2, '0'), status: 'done', notes: '', visitId: vis.id });
     }
     // مواعيد النهاردة
@@ -112,12 +112,25 @@
       };
       d.appointments.push(ap); todayAppts.push(ap);
     });
+    // مواعيد الأيام الجاية (عشان التقويم والتذكير يبان فيهم شغل)
+    for (var dd = 1; dd <= 4; dd++) {
+      var dayD = new Date(); dayD.setDate(dayD.getDate() + dd); dayD.setHours(12, 0, 0, 0);
+      ['16:00', '17:00', '18:30'].forEach(function (t2, i2) {
+        var ix2 = (dd * 3 + i2) % d.patients.length; if (ix2 < 2) ix2 += 2;
+        var pt2 = d.patients[ix2];
+        d.appointments.push({
+          id: uid('ap'), patientId: pt2.id, doctorId: docs[(dd + i2) % docs.length].id,
+          serviceId: srv[(dd + i2) % srv.length].id, date: dayD.toISOString(), time: t2,
+          status: 'booked', notes: '', visitId: null
+        });
+      });
+    }
     // كشفين خلصوا النهاردة عشان الأرقام تبان
     todayAppts.slice(0, 2).forEach(function (ap, i) {
       var svc = d.services.filter(function (x) { return x.id === ap.serviceId; })[0] || srv[0];
       var vis = {
         id: uid('v'), no: 'V-' + (d.counters.visit++), patientId: ap.patientId, doctorId: ap.doctorId,
-        appointmentId: ap.id, date: new Date().toISOString(),
+        appointmentId: ap.id, date: (function () { var dd2 = new Date(); var hm = String(ap.time || '16:30').split(':'); dd2.setHours(Number(hm[0]) || 16, Number(hm[1]) || 30, 0, 0); return dd2.toISOString(); })(),
         complaint: i === 0 ? 'ألم في الضرس السفلي من يومين' : 'حكة جلدية في الذراع',
         diagnosis: i === 0 ? 'تسوس متوسط في الضرس الثاني' : 'التهاب جلدي تحسسي',
         treatment: i === 0 ? 'حشو كومبوزيت + مسكن' : 'كريم موضعي + مضاد هيستامين',
@@ -136,6 +149,20 @@
         serviceId: srv[f % srv.length].id, date: fd.toISOString(), time: ['16:00', '17:00', '18:00'][f % 3], status: 'booked', notes: '', visitId: null
       });
     }
+    // زيارات قديمة (عشان إعادة استدعاء المرضى يبان فيها شغل)
+    [0, 1].forEach(function (pi, i3) {
+      var od = new Date(); od.setDate(od.getDate() - (i3 === 0 ? 135 : 205)); od.setHours(17, 0, 0, 0);
+      var op = d.patients[pi];
+      var odoc = docs[i3 % docs.length];
+      var osrv = srv[(i3 + 2) % srv.length];
+      var ovis = {
+        id: uid('v'), no: 'V-' + (d.counters.visit++), patientId: op.id, doctorId: odoc.id, appointmentId: null,
+        date: od.toISOString(), complaint: 'متابعة دورية', diagnosis: i3 === 0 ? 'تسوس سطحي في سن أمامي' : 'جفاف جلدي',
+        treatment: i3 === 0 ? 'تنظيف وتلميع' : 'مرطب طبي', rx: [], fee: osrv.price, paid: true, serviceId: osrv.id, nextVisit: null
+      };
+      d.visits.push(ovis);
+      d.invoices.push({ id: uid('i'), no: 'INV-' + (d.counters.invoice++), patientId: op.id, visitId: ovis.id, date: ovis.date, total: osrv.price, paid: true, pay: 'cash' });
+    });
     return d;
   }
 
@@ -167,9 +194,9 @@
 
   /* ===================== الدخول ===================== */
   var NAV = {
-    admin: [['dash', 'لوحة اليوم'], ['appointments', 'المواعيد'], ['patients', 'المرضى'], ['invoices', 'الفواتير'], ['staff', 'الأطباء والخدمات'], ['reports', 'التقارير']],
-    reception: [['dash', 'لوحة اليوم'], ['appointments', 'المواعيد'], ['patients', 'المرضى'], ['invoices', 'الفواتير']],
-    doctor: [['dash', 'لوحة اليوم'], ['appointments', 'مواعيدي'], ['patients', 'المرضى'], ['reports', 'تقاريري']]
+    admin: [['dash', 'لوحة اليوم'], ['calendar', 'تقويم المواعيد'], ['appointments', 'المواعيد'], ['patients', 'المرضى'], ['invoices', 'الفواتير'], ['reminders', 'تذكير المرضى'], ['dayclose', 'تقفيل اليوم'], ['staff', 'الأطباء والخدمات'], ['reports', 'التقارير']],
+    reception: [['dash', 'لوحة اليوم'], ['calendar', 'تقويم المواعيد'], ['appointments', 'المواعيد'], ['patients', 'المرضى'], ['invoices', 'الفواتير'], ['reminders', 'تذكير المرضى'], ['dayclose', 'تقفيل اليوم']],
+    doctor: [['dash', 'لوحة اليوم'], ['calendar', 'تقويمي'], ['appointments', 'مواعيدي'], ['patients', 'المرضى'], ['reminders', 'تذكير المرضى'], ['reports', 'تقاريري']]
   };
   var ICONS = {
     dash: '<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 8h6V4h-6z"/>',
@@ -177,8 +204,219 @@
     patients: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 11a3 3 0 100-6"/><path d="M17.5 14.2c2 .6 3.5 2.3 3.5 4.8"/>',
     invoices: '<path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/>',
     staff: '<circle cx="12" cy="7" r="3"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>',
-    reports: '<path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 19v-6M12 19V9M16 19v-9M20 19v-4"/>'
+    reports: '<path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 19v-6M12 19V9M16 19v-9M20 19v-4"/>',
+    calendar: '<path d="M4 6h16v14H4z"/><path d="M8 3v5M16 3v5M4 11h16"/><path d="M9 15h2v2H9z"/>',
+    reminders: '<path d="M18 8a6 6 0 10-12 0c0 6-3 7-3 7h18s-3-1-3-7"/><path d="M10.5 20a2 2 0 003 0"/>',
+    dayclose: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'
   };
+
+  /* ===================== تقويم المواعيد ===================== */
+  var calStart = null;
+  var CAL_HOURS = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+  function weekStartOf(d) {
+    var x = new Date(d);
+    x.setHours(0, 0, 0, 0);
+    x.setDate(x.getDate() - ((x.getDay() + 1) % 7));
+    return x;
+  }
+  function calHTML() {
+    if (!calStart) calStart = weekStartOf(new Date());
+    var days = [];
+    for (var i = 0; i < 7; i++) { var d = new Date(calStart); d.setDate(d.getDate() + i); days.push(d); }
+    var head = pageHead('تقويم المواعيد', 'أسبوع كامل في شاشة واحدة. دوس على أي خانة فاضية تحجز فيها، أو على اسم مريض تفتح ملفه.',
+      '<button class="btn ghost sm" type="button" id="calPrev">الأسبوع اللي فات</button>' +
+      '<button class="btn ghost sm" type="button" id="calToday">الأسبوع ده</button>' +
+      '<button class="btn ghost sm" type="button" id="calNext">الأسبوع الجاي</button>' +
+      '<button class="btn sm" type="button" id="calAdd">+ حجز موعد</button>');
+    var grid = '<div class="calwrap"><div class="cal">';
+    grid += '<div class="calh">الساعة</div>';
+    days.forEach(function (d) {
+      var isToday = dayKey(d) === todayKey();
+      grid += '<div class="calh' + (isToday ? ' today' : '') + '">' + DAYS[d.getDay()] + '<span>' + d.getDate() + ' ' + MON[d.getMonth()] + '</span></div>';
+    });
+    CAL_HOURS.forEach(function (h) {
+      grid += '<div class="calt">' + (h > 12 ? (h - 12) + ' م' : (h === 12 ? '12 م' : h + ' ص')) + '</div>';
+      days.forEach(function (d) {
+        var key = dayKey(d);
+        var list = myAppts(apptsOf(key)).filter(function (a) {
+          return Number(String(a.time).split(':')[0]) === h && a.status !== 'cancelled';
+        }).sort(function (a, b) { return a.time.localeCompare(b.time); });
+        grid += '<div class="calc' + (key === todayKey() ? ' today' : '') + '">' +
+          (list.length ? list.map(function (a) {
+            var p = pat(a.patientId);
+            return '<a class="chip s-' + a.status + '" href="#" data-file="' + p.id + '" title="' + esc(p.name) + ' — ' + STATUS[a.status] + '">' +
+              '<b>' + esc(a.time) + '</b> ' + esc(p.name.split(' ')[0]) + ' ' + esc((p.name.split(' ')[1] || '')) + '</a>';
+          }).join('') : '<button class="cellbtn" type="button" data-book="' + key + '|' + h + '">+</button>') +
+          '</div>';
+      });
+    });
+    grid += '</div></div>';
+    var legend = '<div class="callegend">' + Object.keys(STATUS).map(function (k) {
+      return '<span><i class="dot s-' + k + '"></i>' + STATUS[k] + '</span>';
+    }).join('') + '</div>';
+    return head + '<div class="card">' + grid + legend + '</div>';
+  }
+  function wireCalendar() {
+    $('#calPrev').addEventListener('click', function () { calStart.setDate(calStart.getDate() - 7); render(); });
+    $('#calNext').addEventListener('click', function () { calStart.setDate(calStart.getDate() + 7); render(); });
+    $('#calToday').addEventListener('click', function () { calStart = weekStartOf(new Date()); render(); });
+    $('#calAdd').addEventListener('click', function () { apptForm(); });
+    $('#view').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-book]');
+      if (b) {
+        var parts = b.dataset.book.split('|');
+        apptForm({ date: parts[0], time: String(parts[1]).padStart(2, '0') + ':00' });
+        return;
+      }
+      var f = e.target.closest('[data-file]');
+      if (f) { e.preventDefault(); curPatient = f.dataset.file; view = 'patient'; render(); window.scrollTo(0, 0); }
+    });
+  }
+
+  /* ===================== تذكير المرضى ===================== */
+  function waLink(phone, text) {
+    var p = String(phone || '').replace(/[^0-9]/g, '');
+    if (p.indexOf('0') === 0) p = '20' + p.slice(1);
+    return 'https://wa.me/' + p + '?text=' + encodeURIComponent(text);
+  }
+  function remindText(p, a) {
+    return 'أهلاً ' + p.name + '، بنفكرك بموعدك في ' + db.clinic + ' يوم ' + fmtDay(a.date) + ' الساعة ' + a.time +
+      ' مع ' + doc(a.doctorId).name + '. لو محتاج تغيّر الموعد كلمنا.';
+  }
+  function recallText(p, v) {
+    return 'أهلاً ' + p.name + '، بقالك فترة من آخر زيارة في ' + db.clinic + ' (' + fmtDate(v.date) + '). لو حابب تحجز متابعة، ابعتلنا هنا وهنحجزلك.';
+  }
+  function remindersHTML() {
+    var tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+    var tKey = dayKey(tomorrow);
+    var list = myAppts(apptsOf(tKey)).filter(function (a) { return a.status !== 'cancelled'; }).sort(function (a, b) { return a.time.localeCompare(b.time); });
+    var recall = [];
+    db.patients.forEach(function (p) {
+      var vs = visitsOf(p.id);
+      if (!vs.length) return;
+      var last = vs[0];
+      var days = Math.floor((new Date() - new Date(last.date)) / 86400000);
+      if (days < 90) return;
+      var upcoming = db.appointments.some(function (a) {
+        return a.patientId === p.id && new Date(a.date) >= new Date() && (a.status === 'booked' || a.status === 'arrived');
+      });
+      if (upcoming) return;
+      recall.push({ p: p, v: last, days: days });
+    });
+    recall.sort(function (a, b) { return b.days - a.days; });
+    return pageHead('تذكير المرضى', 'بكره مين عنده موعد، ومين بقاله فترة مجاش — والرسالة جاهزة تتبعت واتساب بضغطة.',
+      '<span class="badge mute">' + fmtDay(tomorrow.toISOString()) + '</span>') +
+      '<div class="card"><h3>مواعيد بكره (' + list.length + ')</h3><div class="tw"><table><thead><tr><th>الساعة</th><th>المريض</th><th>التليفون</th><th>الدكتور</th><th>الخدمة</th><th></th></tr></thead><tbody>' +
+      (list.length ? list.map(function (a) {
+        var p = pat(a.patientId);
+        return '<tr><td><b>' + esc(a.time) + '</b></td><td><b>' + esc(p.name) + '</b></td><td dir="ltr">' + esc(p.phone || '—') + '</td>' +
+          '<td>' + esc(doc(a.doctorId).name) + '</td><td>' + esc(srv(a.serviceId).name) + '</td>' +
+          '<td class="num" style="white-space:nowrap"><a class="btn ghost sm" href="' + waLink(p.phone, remindText(p, a)) + '" target="_blank" rel="noopener">واتساب</a>' +
+          '<button class="btn ghost sm" type="button" data-copy="' + esc(remindText(p, a)) + '">نسخ</button></td></tr>';
+      }).join('') : '<tr><td colspan="6"><div class="empty">مفيش مواعيد محجوزة بكره</div></td></tr>') +
+      '</tbody></table></div></div>' +
+      '<div class="card" style="margin-top:16px"><h3>إعادة استدعاء — بقالهم أكتر من 90 يوم</h3><div class="tw"><table><thead><tr><th>المريض</th><th>التليفون</th><th>آخر زيارة</th><th class="num">عدد الأيام</th><th>آخر تشخيص</th><th></th></tr></thead><tbody>' +
+      (recall.length ? recall.slice(0, 25).map(function (r) {
+        return '<tr><td><b>' + esc(r.p.name) + '</b><br><span class="mini">' + esc(r.p.no) + '</span></td><td dir="ltr">' + esc(r.p.phone || '—') + '</td>' +
+          '<td>' + fmtDate(r.v.date) + '</td><td class="num">' + r.days + '</td><td>' + esc(r.v.diagnosis || '—') + '</td>' +
+          '<td class="num" style="white-space:nowrap"><a class="btn ghost sm" href="' + waLink(r.p.phone, recallText(r.p, r.v)) + '" target="_blank" rel="noopener">واتساب</a>' +
+          '<button class="btn ghost sm" type="button" data-copy="' + esc(recallText(r.p, r.v)) + '">نسخ</button></td></tr>';
+      }).join('') : '<tr><td colspan="6"><div class="empty">مفيش مرضى محتاجين استدعاء</div></td></tr>') +
+      '</tbody></table></div><div class="hint" style="margin-top:10px">الرسالة بتتفتح في واتساب وانت اللي بتبعت — السيستم مابيبعتش حاجة لوحده.</div></div>';
+  }
+  function wireReminders() {
+    $('#view').addEventListener('click', function (e) {
+      var c = e.target.closest('[data-copy]');
+      if (!c) return;
+      var txt = c.dataset.copy;
+      function done() { toast('الرسالة اتنسخت'); }
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done, function () { fallback(); }); }
+      else fallback();
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (err) { toast('مش قادر أنسخ', 'err'); }
+        ta.remove();
+      }
+    });
+  }
+
+  /* ===================== تقفيل اليوم ===================== */
+  function dayTotals(key) {
+    var invs = db.invoices.filter(function (i) { return dayKey(i.date) === key; });
+    var byPay = { cash: 0, card: 0, wallet: 0 };
+    invs.forEach(function (i) { byPay[i.pay || 'cash'] = (byPay[i.pay || 'cash'] || 0) + (i.total || 0); });
+    var visits = db.visits.filter(function (v) { return dayKey(v.date) === key; });
+    return { invs: invs, visits: visits, byPay: byPay, total: round2c(sum(invs, function (i) { return i.total || 0; })) };
+  }
+  function round2c(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+  function daycloseHTML() {
+    var key = todayKey();
+    var t = dayTotals(key);
+    var close = (db.closes || []).filter(function (c) { return c.day === key; })[0];
+    var hist = (db.closes || []).slice().sort(function (a, b) { return (b.day || '').localeCompare(a.day || ''); });
+    var body;
+    if (close) {
+      body = '<div class="kpis">' +
+        kpi('كشوف اليوم', num(t.visits.length), 'مريض دخل الكشف') +
+        kpi('إيراد اليوم', money(t.total), t.invs.length + ' فاتورة') +
+        kpi('المعدود في الدرج', money(close.counted), 'اتقفل ' + close.at.slice(11, 16)) +
+        kpi('الفرق', money(round2c(close.counted - close.expected)), Math.abs(close.counted - close.expected) < 0.5 ? 'مطابق' : 'عجز أو زيادة') +
+        '</div><div class="card"><h3>اليوم اتقفل</h3><p style="color:var(--ink2)">تم تقفيل يوم ' + key + ' على ' + money(close.counted) + ' كاش في الدرج.</p>' +
+        '<button class="btn ghost" type="button" id="closeReopen">إلغاء التقفيل</button></div>';
+    } else {
+      body = '<div class="kpis">' +
+        kpi('كشوف اليوم', num(t.visits.length), 'مريض دخل الكشف') +
+        kpi('إيراد اليوم', money(t.total), t.invs.length + ' فاتورة', true) +
+        kpi('كاش', money(t.byPay.cash || 0), 'المتوقع في الدرج') +
+        kpi('كارت ومحفظة', money(round2c((t.byPay.card || 0) + (t.byPay.wallet || 0))), 'على الحساب البنكي') +
+        '</div>' +
+        '<div class="two"><div class="card"><h3>فواتير النهاردة</h3><div class="tw"><table><thead><tr><th>الفاتورة</th><th>المريض</th><th>الوقت</th><th>الدفع</th><th class="num">المبلغ</th></tr></thead><tbody>' +
+        (t.invs.length ? t.invs.slice().sort(function (a, b) { return new Date(b.date) - new Date(a.date); }).map(function (i) {
+          return '<tr><td><b>' + esc(i.no) + '</b></td><td>' + esc(pat(i.patientId).name) + '</td><td>' + new Date(i.date).toTimeString().slice(0, 5) + '</td>' +
+            '<td><span class="badge mute">' + ({ cash: 'كاش', card: 'كارت', wallet: 'محفظة' }[i.pay || 'cash']) + '</span></td>' +
+            '<td class="num"><b>' + money(i.total) + '</b></td></tr>';
+        }).join('') : '<tr><td colspan="5"><div class="empty">مفيش فواتير النهاردة</div></td></tr>') +
+        '</tbody></table></div></div>' +
+        '<div class="card"><h3>تقفيل الخزنة</h3>' +
+        '<div class="field"><label for="dcOpen">كاش بداية اليوم في الدرج</label><input id="dcOpen" type="number" min="0" step="0.01" value="0"></div>' +
+        '<div class="field"><label for="dcCount">الكاش اللي عدته دلوقتي</label><input id="dcCount" type="number" min="0" step="0.01" value="' + round2c(t.byPay.cash || 0) + '"></div>' +
+        '<div class="hint">المتوقع في الدرج = كاش بداية اليوم + مبيعات الكاش (' + money(t.byPay.cash || 0) + ').</div>' +
+        '<button class="btn" type="button" id="dcClose" style="margin-top:12px">اقفل اليوم</button></div></div>';
+    }
+    return pageHead('تقفيل اليوم', 'حساب اليوم كله: كام مريض، كام فاتورة، والكاش اللي في الدرج في الآخر.',
+      '<span class="badge mute">' + fmtDay(new Date().toISOString()) + '</span>') + body +
+      '<div class="card" style="margin-top:16px"><h3>أيام اتقفلت</h3><div class="tw"><table><thead><tr><th>اليوم</th><th class="num">كشوف</th><th class="num">إيراد</th><th class="num">المتوقع</th><th class="num">المعدود</th><th class="num">الفرق</th></tr></thead><tbody>' +
+      (hist.length ? hist.map(function (c) {
+        var diff = round2c((c.counted || 0) - (c.expected || 0));
+        return '<tr><td><b>' + esc(c.day) + '</b></td><td class="num">' + (c.visits || 0) + '</td><td class="num">' + money(c.total) + '</td>' +
+          '<td class="num">' + money(c.expected) + '</td><td class="num">' + money(c.counted) + '</td>' +
+          '<td class="num"><b>' + (diff > 0 ? '+' : '') + money(diff) + '</b></td></tr>';
+      }).join('') : '<tr><td colspan="6"><div class="empty">مفيش أيام مقفولة لسه</div></td></tr>') +
+      '</tbody></table></div></div>';
+  }
+  function wireDayclose() {
+    var key = todayKey();
+    var close = (db.closes || []).filter(function (c) { return c.day === key; })[0];
+    if (close) {
+      $('#closeReopen').addEventListener('click', function () {
+        if (!confirm('تلغي تقفيل اليوم؟')) return;
+        db.closes = db.closes.filter(function (c) { return c.id !== close.id; });
+        save(); render(); toast('اتلغى التقفيل');
+      });
+      return;
+    }
+    $('#dcClose').addEventListener('click', function () {
+      var t = dayTotals(key);
+      var open = Number($('#dcOpen').value) || 0;
+      var counted = Number($('#dcCount').value) || 0;
+      var expected = round2c(open + (t.byPay.cash || 0));
+      if (!confirm('تقفل يوم ' + key + '؟\nالمتوقع في الدرج ' + num(Math.round(expected)) + ' والمعدود ' + num(counted))) return;
+      db.closes = db.closes || [];
+      db.closes.push({ id: uid('cl'), day: key, at: new Date().toISOString(), open: open, total: t.total, visits: t.visits.length, expected: expected, counted: counted });
+      save(); render(); toast('تم تقفيل اليوم');
+    });
+  }
 
   function renderLogin(msg) {
     $('#appRoot').hidden = true;
@@ -239,6 +477,9 @@
     var v = $('#view');
     if (view === 'dash') v.innerHTML = dashHTML(), wireDash();
     else if (view === 'appointments') v.innerHTML = apptsHTML(), wireAppts();
+    else if (view === 'calendar') v.innerHTML = calHTML(), wireCalendar();
+    else if (view === 'reminders') v.innerHTML = remindersHTML(), wireReminders();
+    else if (view === 'dayclose') v.innerHTML = daycloseHTML(), wireDayclose();
     else if (view === 'patients') v.innerHTML = patientsHTML(), wirePatients();
     else if (view === 'patient') v.innerHTML = patientFileHTML(), wirePatientFile();
     else if (view === 'invoices') v.innerHTML = invoicesHTML(), wireInvoices();
@@ -333,7 +574,7 @@
     $('#apSt').addEventListener('change', function (e) { apptSt = e.target.value; drawAppts(); });
     $('#apAdd').addEventListener('click', function () { apptForm(); });
   }
-  function apptForm() {
+  function apptForm(pre) {
     var opts = db.patients.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (p) {
       return '<option value="' + p.id + '">' + esc(p.name) + ' — ' + esc(p.no) + '</option>';
     }).join('');
@@ -344,8 +585,8 @@
         db.doctors.map(function (d) { return '<option value="' + d.id + '"' + (user.doctorId === d.id ? ' selected' : '') + '>' + esc(d.name) + ' — ' + esc(d.spec) + '</option>'; }).join('') + '</select></div>' +
         '<div class="field"><label for="bSrv">الخدمة</label><select id="bSrv">' +
         db.services.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + ' — ' + money(s.price) + '</option>'; }).join('') + '</select></div></div>' +
-        '<div class="f2"><div class="field"><label for="bDate">التاريخ</label><input id="bDate" type="date" value="' + todayKey() + '"></div>' +
-        '<div class="field"><label for="bTime">الساعة</label><input id="bTime" type="time" value="17:00"></div></div>' +
+        '<div class="f2"><div class="field"><label for="bDate">التاريخ</label><input id="bDate" type="date" value="' + ((pre && pre.date) || todayKey()) + '"></div>' +
+        '<div class="field"><label for="bTime">الساعة</label><input id="bTime" type="time" value="' + ((pre && pre.time) || '17:00') + '"></div></div>' +
         '<div class="field"><label for="bNote">ملاحظات (اختياري)</label><input id="bNote" placeholder="مثال: مريض بيكره الحقن"></div>',
       footer: '<button class="btn" type="button" id="bSave">حفظ الحجز</button><button class="btn ghost" type="button" data-close>إلغاء</button>',
       onOpen: function (ov) {
@@ -497,7 +738,8 @@
         '<div class="field"><label for="kTreat">العلاج / الإجراء</label><input id="kTreat" placeholder="مثال: حشو كومبوزيت"></div>' +
         '<label>الروشتة</label><div id="rxRows"></div><button class="btn ghost sm" type="button" id="rxAdd" style="margin-top:4px">+ دواء</button>' +
         '<div class="f2" style="margin-top:12px"><div class="field"><label for="kFee">قيمة الكشف</label><input id="kFee" type="number" min="0" value="' + srv(a ? a.serviceId : db.services[0].id).price + '"></div>' +
-        '<div class="field"><label for="kNext">الزيارة الجاية (اختياري)</label><input id="kNext" type="date"></div></div>',
+        '<div class="field"><label for="kPay">طريقة الدفع</label><select id="kPay"><option value="cash">كاش</option><option value="card">كارت</option><option value="wallet">محفظة / فودافون كاش</option></select></div></div>' +
+        '<div class="field"><label for="kNext">الزيارة الجاية (اختياري)</label><input id="kNext" type="date"></div>',
       footer: '<button class="btn" type="button" id="kSave">حفظ الكشف</button><button class="btn ghost" type="button" data-close>إلغاء</button>',
       onOpen: function (ov) {
         var rx = [{ med: '', dose: '', dur: '' }];
@@ -538,7 +780,7 @@
             fee: fee, paid: true, serviceId: sid, nextVisit: $('#kNext', ov).value || null
           };
           db.visits.push(v);
-          db.invoices.push({ id: uid('i'), no: 'INV-' + (db.counters.invoice++), patientId: pid, visitId: v.id, date: v.date, total: fee, paid: true });
+          db.invoices.push({ id: uid('i'), no: 'INV-' + (db.counters.invoice++), patientId: pid, visitId: v.id, date: v.date, total: fee, paid: true, pay: $('#kPay', ov).value });
           if (a) { a.status = 'done'; a.visitId = v.id; }
           if (v.nextVisit) {
             db.appointments.push({ id: uid('ap'), patientId: pid, doctorId: did, serviceId: sid, date: new Date(v.nextVisit + 'T12:00:00').toISOString(), time: '17:00', status: 'booked', notes: 'زيارة متابعة', visitId: null });
@@ -713,6 +955,8 @@
   /* ---------- تشغيل ---------- */
   var loaded = load();
   db = loaded || seed();
+  db.closes = db.closes || [];
+  db.invoices.forEach(function (i) { if (!i.pay) i.pay = 'cash'; });
   if (!loaded) save();
 
   document.addEventListener('click', function (e) {
