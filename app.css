@@ -253,3 +253,30 @@ label{display:block;font-size:12.5px;font-weight:700;color:var(--ink2);margin-bo
 .kv b{color:var(--ink2);font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .rx{border:1px dashed var(--hair);border-radius:10px;padding:8px 10px;font-size:12.5px;margin-top:6px}
+
+/* ===== تقويم المواعيد ===== */
+.calwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px;border:1px solid var(--hair)}
+.cal{display:grid;grid-template-columns:64px repeat(7,minmax(118px,1fr));min-width:900px;background:#fff}
+.calh{background:var(--ice);padding:9px 8px;font-size:12px;font-weight:800;color:var(--navy);text-align:center;border-bottom:1px solid var(--hair)}
+.calh span{display:block;font-size:10.5px;font-weight:600;color:var(--ink2)}
+.calh.today{background:#e7f0ff;color:var(--blue)}
+.calt{font-size:11px;color:var(--ink2);padding:8px 6px;text-align:center;border-bottom:1px solid var(--hair);border-left:1px solid var(--hair);background:#fafcff;font-weight:700}
+.calc{min-height:46px;padding:3px;border-bottom:1px solid var(--hair);border-left:1px solid var(--hair);display:flex;flex-direction:column;gap:3px}
+.calc.today{background:#f5f9ff}
+.cellbtn{width:100%;height:100%;min-height:36px;border:1px dashed transparent;background:none;color:var(--hair);font-size:15px;border-radius:8px;cursor:pointer}
+.calc:hover .cellbtn{border-color:var(--blue);color:var(--blue);background:#f2f7ff}
+.chip{display:block;font-size:11px;line-height:1.35;padding:3px 6px;border-radius:7px;text-decoration:none;color:var(--navy);background:var(--ice);border-right:3px solid var(--blue);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip b{font-size:10px;color:var(--ink2)}
+.chip.s-arrived{background:#FFF4E0;border-right-color:#d98b00}
+.chip.s-in{background:#e7f0ff;border-right-color:var(--blue)}
+.chip.s-done{background:#eefaf2;border-right-color:#1b7f4b}
+.callegend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--ink2)}
+.callegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:5px}
+.callegend .dot.s-booked{background:var(--blue)}
+.callegend .dot.s-arrived{background:#d98b00}
+.callegend .dot.s-in{background:#5b9bff}
+.callegend .dot.s-done{background:#1b7f4b}
+.callegend .dot.s-cancelled{background:#b3261e}
+
+.two > *{min-width:0}
+.card .tw{max-width:100%}
